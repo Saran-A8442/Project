@@ -1,0 +1,44 @@
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  font-family: 'San Francisco', Arial, sans-serif;
+}
+
+.navbar {
+  width: 100%;
+  background-color: #f3e6f6;
+  border-bottom: 1px solid #e0d5e8;
+  padding: 0;
+}
+
+.navbar ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  height: 48px;
+}
+
+.navbar ul li {
+  margin-right: 32px;
+}
+
+.navbar ul li:last-child {
+  margin-right: 0;
+}
+
+.navbar ul li a {
+  text-decoration: none;
+  color: #333;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  padding: 10px 0;
+  transition: color 0.2s;
+}
+
+.navbar ul li a:hover {
+  color: #62079c;
+  border-bottom: 2px solid #b27be6;
+}

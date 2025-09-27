@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Student Dropout — Real-time Single-file App</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Icons + Chart + jsPDF -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    html,body{height:100%}
+    .glass{background:linear-gradient(180deg, rgba(255,255,255,0.8), rgba(250,250,250,0.85));backdrop-filter:blur(6px)}
+    .scroll-smooth{scroll-behavior:smooth}
+  </style>
+</head>
+<body class="bg-gradient-to-br from-sky-50 to-white text-slate-800 min-h-screen">
+  <!-- HEADER -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-sky-600 text-white grid place-items-center font-bold">AI</div>
+        <div>
+          <div class="text-lg font-semibold">AI Student Dropout — Real-time Demo</div>
+          <div class="text-xs text-slate-500">Single file demo with live updates, offline caching, multi-tab sync</div>
+        </div>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <button id="modeToggle" class="px-3 py-1 rounded-lg border">Dark</button>
+        <select id="langSelect" class="px-3 py-1 rounded-lg border"><option value="en">EN</option><option value="ta">TA</option><option value="hi">HI</option></select>
+        <button id="exportCsv" class="px-3 py-1 rounded-lg bg-sky-600 text-white">Export CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <main class="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- CHATBOT + FEEDS (left) -->
+    <section class="lg:col-span-1 glass rounded-2xl p-4 shadow">
+      <div class="flex items-center gap-2 mb-3">
+        <i data-lucide="message-circle" class="w-5 h-5"></i>
+        <h3 class="font-semibold">Student Chatbot (Multilingual + Streaming)</h3>
+      </div>
+      <div id="chatWindow" class="h-64 overflow-y-auto bg-white border rounded-xl p-3 mb-3"></div>
+      <div class="flex gap-2 mb-3">
+        <input id="chatInput" class="flex-1 px-3 py-2 rounded-xl border" placeholder="Ask about scholarships, counseling, career..." />
+        <button id="sendBtn" class="px-3 py-2 rounded-xl bg-sky-600 text-white">Send</button>
+      </div>
+
+      <div class="mb-3">
+        <h4 class="text-sm font-medium mb-1">Counseling Resource Hub</h4>
+        <div id="resourceHub" class="text-sm space-y-1 text-slate-700"></div>
+      </div>
+
+      <div>
+        <h4 class="text-sm font-medium">Anonymous Feedback</h4>
+        <textarea id="anonFb" class="w-full border p-2 rounded mb-2" rows="3" placeholder="Share anonymously..."></textarea>
+        <div class="flex gap-2">
+          <button id="sendFb" class="px-3 py-2 rounded bg-emerald-600 text-white">Submit</button>
+          <button id="viewFb" class="px-3 py-2 rounded border">View Local</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREDICTOR + PROGRESS (center) -->
+    <section class="lg:col-span-2 glass rounded-2xl p-4 shadow">
+      <div class="flex items-start gap-3">
+        <div>
+          <h3 class="text-lg font-semibold">Risk Intake & Real-time Predictor</h3>
+          <p class="text-sm text-slate-500">Enter a student's data to predict risk instantly; dashboard updates in real time.</p>
+        </div>
+        <div class="ml-auto flex gap-2">
+          <button id="seedBtn" class="px-3 py-1 rounded-lg border">Seed Demo</button>
+          <button id="clearBtn" class="px-3 py-1 rounded-lg border">Clear All</button>
+        </div>
+      </div>
+
+      <form id="intakeForm" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+        <input name="name" placeholder="Name" class="field" required />
+        <input name="id" placeholder="Student ID" class="field" required />
+        <input name="program" placeholder="Program" class="field" />
+        <input type="number" name="attendance" placeholder="Attendance %" class="field" min="0" max="100" required />
+        <input type="number" name="gpa" placeholder="GPA (10)" class="field" step="0.01" required />
+        <input type="number" name="backlogs" placeholder="Backlogs" class="field" min="0" required />
+        <input type="number" name="income" placeholder="Family Income (₹/mo)" class="field" min="0" required />
+        <input type="number" name="commute" placeholder="Commute (mins)" class="field" min="0" required />
+        <select name="device" class="field"><option>Personal Laptop</option><option>Shared Device</option><option>Mobile Only</option><option>No Reliable Device</option></select>
+        <select name="internet" class="field"><option>Reliable</option><option>Occasional</option><option>Poor</option></select>
+        <input type="number" name="engage" placeholder="Engagement 0-10" class="field" min="0" max="10" required />
+        <input type="number" name="gpachange" placeholder="GPA Δ last sem" class="field" step="0.01" required />
+        <select name="counsel" class="field"><option>None</option><option>Academic</option><option>Mental Health</option><option>Financial Aid</option></select>
+      </form>
+
+      <div class="mt-3 flex gap-2">
+        <button id="predictBtn" class="px-4 py-2 rounded-xl bg-indigo-600 text-white">Predict (Live)</button>
+        <button id="saveBtn" class="px-4 py-2 rounded-xl bg-white border">Save & Push to Dashboard</button>
+        <button id="pdfBtn" class="px-4 py-2 rounded-xl bg-violet-600 text-white">Export Student PDF</button>
+        <button id="simulateWs" class="px-4 py-2 rounded-xl bg-amber-600 text-white">Toggle Live Feed</button>
+      </div>
+
+      <div id="predictionCard" class="mt-4 hidden p-3 rounded-xl bg-white border">
+        <div class="flex items-center gap-2"><h4 class="font-semibold">Prediction</h4><div id="riskBadge" class="ml-auto"></div></div>
+        <div id="riskScore" class="text-2xl font-bold mt-2"></div>
+        <div class="grid md:grid-cols-2 gap-3 mt-3">
+          <div>
+            <h5 class="font-medium">Top Factors</h5>
+            <ul id="topFactors" class="list-disc pl-5 text-sm mt-1"></ul>
+          </div>
+          <div>
+            <h5 class="font-medium">Support Plan</h5>
+            <ul id="planList" class="list-disc pl-5 text-sm mt-1"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress tracker strip -->
+      <div class="mt-4 border-t pt-4">
+        <h5 class="font-medium mb-2">Student Progress Preview</h5>
+        <div id="progressStrip" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN DASHBOARD (bottom full-width) -->
+    <section class="lg:col-span-3 glass rounded-2xl p-4 shadow">
+      <div class="flex items-center gap-3 mb-3">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <h3 class="font-semibold text-lg">Teacher / Admin Dashboard (Real-time)</h3>
+        <div class="ml-auto flex items-center gap-2">
+          <input id="searchInput" placeholder="Search name, id, program..." class="px-3 py-2 rounded border" />
+          <select id="filterRisk" class="px-3 py-2 rounded border"><option value="">All Risks</option><option value="Critical">Critical</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl bg-white border" id="statCritical"></div>
+        <div class="p-4 rounded-xl bg-white border" id="statHigh"></div>
+        <div class="p-4 rounded-xl bg-white border" id="statMedium"></div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-4 mt-4">
+        <div class="lg:col-span-2 p-4 rounded-xl bg-white border">
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead><tr class="text-left text-slate-500 border-b"><th class="py-2 pr-3">Student</th><th class="py-2 pr-3">Program</th><th class="py-2 pr-3">Risk</th><th class="py-2 pr-3">Score</th><th class="py-2 pr-3">Top Factors</th><th class="py-2 pr-3">Actions</th></tr></thead>
+              <tbody id="studentTable" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="p-4 rounded-xl bg-white border">
+          <canvas id="riskChart" height="220"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- TEMPLATES -->
+  <template id="msgTpl"><div class="flex gap-2 items-start"><div class="w-8 h-8 rounded-xl bg-sky-600 text-white grid place-items-center">AI</div><div class="bg-white border rounded-2xl px-3 py-2 shadow max-w-[85%]"></div></div></template>
+  <template id="userTpl"><div class="flex gap-2 items-start justify-end"><div class="bg-sky-50 border rounded-2xl px-3 py-2 shadow max-w-[85%]"></div><div class="w-8 h-8 rounded-xl bg-slate-900 text-white grid place-items-center">U</div></div></template>
+
+<script>
+// ---------- Utilities ----------
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+const STORAGE = 'sdp_realtime_v2';
+let students = JSON.parse(localStorage.getItem(STORAGE)||'[]');
+let liveFeed = false; // toggled by simulate ws
+let feedInterval;
+const bc = ('BroadcastChannel' in window)? new BroadcastChannel('sdp_channel') : null;
+
+function save(){ localStorage.setItem(STORAGE, JSON.stringify(students)); if(bc) bc.postMessage({type:'sync', students}); }
+if(bc) bc.onmessage = (m)=>{ if(m.data?.type==='sync'){ students = m.data.students; renderAll(); } }
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+// ---------- Simple Rule-based Predictor (same as before but compact) ----------
+function predictRisk(p){
+  let score=0,factors=[];
+  const att = 100-clamp(+p.attendance,0,100); score += att*0.22; if(+p.attendance<70) factors.push('Low attendance');
+  const gpa = 10-clamp(+p.gpa,0,10); score += gpa*3; if(+p.gpa<6.5) factors.push('Low GPA');
+  score += clamp(+p.backlogs,0,20)*2.2; if(+p.backlogs>=2) factors.push('Backlogs');
+  if(+p.income<15000){ score+=14; factors.push('Low income'); } else if(+p.income<30000) score+=7;
+  const eng = 10-clamp(+p.engage,0,10); score+=eng*2.8; if(+p.engage<5) factors.push('Low engagement');
+  if(+p.gpachange<0) { score += Math.min(15, Math.abs(+p.gpachange)*6); if(+p.gpachange<-0.5) factors.push('Recent GPA drop'); }
+  if(p.device && (p.device==='Mobile Only' || p.device==='No Reliable Device')) { score+=8; factors.push('Poor device'); }
+  if(p.internet && p.internet!=='Reliable'){ score+= (p.internet==='Occasional'?4:9); factors.push('Poor internet'); }
+  if(p.counsel && p.counsel!=='None') score -= 2;
+  if(p.scholarship==='Approved') score -= 4;
+  score = clamp(Math.round(score),0,100);
+  let band='Low', tone='low'; if(score>=80){band='Critical';tone='critical'}else if(score>=60){band='High';tone='high'}else if(score>=35){band='Medium';tone='medium'}
+  const top = [...new Set(factors)].slice(0,5);
+  const plan = buildPlan(p,band,top);
+  return {score,band,tone,top,plan};
+}
+
+function buildPlan(p,band,factors){ const items=[];
+  if(factors.includes('Low attendance')) items.push('Attendance contract + mentor check-ins.');
+  if(factors.includes('Low GPA')) items.push('Academic tutoring + target plan.');
+  if(factors.includes('Backlogs')) items.push('Remedial bootcamp.');
+  if(factors.includes('Poor device')) items.push('Device lending from library.');
+  if(factors.includes('Poor internet')) items.push('Campus wifi card / offline packs.');
+  if(+p.income<30000) items.push('Scholarship / emergency aid guidance.');
+  if(band==='Critical') items.unshift('Escalate to Student Success within 48 hours.');
+  if(items.length===0) items.push('Monitor monthly.');
+  return items.slice(0,8);
+}
+
+// ---------- UI Helpers ----------
+function chip(text,t){ const colors = {critical:'bg-red-50 text-red-700 border-red-200',high:'bg-amber-50 text-amber-700 border-amber-200',medium:'bg-yellow-50 text-yellow-700 border-yellow-200',low:'bg-emerald-50 text-emerald-700 border-emerald-200'}; const cls=colors[t]||colors.low; return <span class="text-xs px-2 py-0.5 rounded-full border ${cls}">${text}</span> }
+
+// ---------- Renderers ----------
+function renderAll(){ renderStats(); renderTable(); renderChart(); }
+
+function renderStats(){ const counts={Critical:0,High:0,Medium:0,Low:0}; students.forEach(s=>counts[s.band]++);
+  $('#statCritical').innerHTML = <div class="text-sm text-slate-500">Critical</div><div class="text-2xl font-semibold">${counts.Critical}</div>;
+  $('#statHigh').innerHTML = <div class="text-sm text-slate-500">High</div><div class="text-2xl font-semibold">${counts.High}</div>;
+  $('#statMedium').innerHTML = <div class="text-sm text-slate-500">Medium</div><div class="text-2xl font-semibold">${counts.Medium}</div>;
+}
+
+let chart;
+function renderChart(){ const counts={Critical:0,High:0,Medium:0,Low:0}; students.forEach(s=>counts[s.band]++);
+  const ctx = $('#riskChart'); if(chart) chart.destroy(); chart = new Chart(ctx,{type:'doughnut',data:{labels:['Critical','High','Medium','Low'],datasets:[{data:[counts.Critical,counts.High,counts.Medium,counts.Low]}]},options:{plugins:{legend:{position:'bottom'}}}});
+}
+
+function renderTable(){ const q = $('#searchInput').value.toLowerCase(), f=$('#filterRisk').value; const tbody = $('#studentTable'); tbody.innerHTML='';
+  students.filter(s=> (s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || (s.program||'').toLowerCase().includes(q)) && (f==='' || s.band===f)).forEach((s,idx)=>{
+    const tr = document.createElement('tr'); tr.innerHTML = `
+      <td class="py-2 pr-3"><div class="font-medium">${s.name} <span class="text-slate-400">#${s.id}</span></div></td>
+      <td class="py-2 pr-3">${s.program||'-'}</td>
+      <td class="py-2 pr-3">${chip(s.band,s.band.toLowerCase())}</td>
+      <td class="py-2 pr-3">${s.score}</td>
+      <td class="py-2 pr-3 text-slate-600">${(s.top||[]).join(', ')||'-'}</td>
+      <td class="py-2 pr-3"><button data-view="${idx}" class="px-2 py-1 rounded border text-xs mr-1">View</button><button data-plan="${idx}" class="px-2 py-1 rounded border text-xs mr-1">Plan</button><button data-del="${idx}" class="px-2 py-1 rounded border text-xs text-red-700">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------- Chatbot (streaming simulation + KB) ----------
+const KB = { scholarships:[{title:'NSP',note:'National Scholarship Portal'},{title:'State Scholarships',note:'Check state portals'}], helplines:[{title:'Tele-MANAS 14416',note:'Mental health helpline'}], career:[{title:'NCS',note:'Career & jobs portal'}] };
+function addChat(msg, from='ai'){ const tpl = from==='ai'?$('#msgTpl'):$('#userTpl'); const node = tpl.content.cloneNode(true); node.querySelector('div > div').innerHTML = msg; $('#chatWindow').appendChild(node); $('#chatWindow').scrollTop = $('#chatWindow').scrollHeight; }
+
+function streamReply(text, lang='en'){ // simulate streaming by chunking
+  let idx=0; addChat('', 'ai'); const container = $('#chatWindow').lastElementChild.querySelector('div');
+  const timer = setInterval(()=>{ idx += Math.floor(Math.random()*6)+10; container.innerText = text.slice(0,idx); $('#chatWindow').scrollTop = $('#chatWindow').scrollHeight; if(idx>=text.length) { clearInterval(timer); } }, 80);
+}
+
+function handleQuery(q){ addChat(<b>You:</b> ${q},'user'); // simple intent
+  const l = $('#langSelect').value; const low = q.toLowerCase();
+  if(low.includes('scholar')){ streamReply('Here are scholarships: ' + KB.scholarships.map(x=>x.title+' ('+x.note+')').join(' | ')); }
+  else if(low.includes('help')||low.includes('mental')){ streamReply('Helplines: ' + KB.helplines.map(x=>x.title+' — '+x.note).join(' | ')); }
+  else if(low.includes('career')){ streamReply('Career resources: ' + KB.career.map(x=>x.title+' — '+x.note).join(' | ')); }
+  else streamReply('I can help with scholarships, helplines, career guidance, or run a risk prediction. Try the intake form.');
+}
+
+// ---------- Events ----------
+function initUI(){ $$('.field').forEach(el=>el.classList.add('px-3','py-2','rounded-xl','border','bg-white'));
+  $('#sendBtn').addEventListener('click', ()=>{ const v = $('#chatInput').value.trim(); if(!v) return; handleQuery(v); $('#chatInput').value=''; });
+  $('#predictBtn').addEventListener('click', ()=>{ const p = Object.fromEntries(new FormData($('#intakeForm')).entries()); const pred = predictRisk(p); showPrediction(pred); });
+  $('#saveBtn').addEventListener('click', ()=>{ const p = Object.fromEntries(new FormData($('#intakeForm')).entries()); const pred = predictRisk(p); const record = { name:p.name,id:p.id,program:p.program||'',...pred,raw:p, ts:Date.now() }; students.unshift(record); save(); renderAll(); showToast('Saved & pushed to dashboard'); });
+  $('#seedBtn').addEventListener('click', seedDemo);
+  $('#clearBtn').addEventListener('click', ()=>{ if(confirm('Clear saved students?')){ students=[]; save(); renderAll(); }});
+  $('#exportCsv').addEventListener('click', exportCSV);
+  $('#pdfBtn').addEventListener('click', ()=>{ const p = Object.fromEntries(new FormData($('#intakeForm')).entries()); const pred = predictRisk(p); downloadStudentPDF({name:p.name||'Anonymous', id:p.id||'N/A', pred}); });
+  $('#sendFb').addEventListener('click', ()=>{ const t = $('#anonFb').value.trim(); if(!t) return alert('Type something'); let arr = JSON.parse(localStorage.getItem('anon_feedback')||'[]'); arr.push({text:t,ts:Date.now()}); localStorage.setItem('anon_feedback', JSON.stringify(arr)); $('#anonFb').value=''; showToast('Feedback saved locally (anonymous)'); });
+  $('#viewFb').addEventListener('click', ()=>{ const arr = JSON.parse(localStorage.getItem('anon_feedback')||'[]'); alert('Anonymous feedback (local):\n\n'+arr.map(a=>new Date(a.ts).toLocaleString()+': '+a.text).join('\n\n')||'No feedback'); });
+  $('#searchInput').addEventListener('input', ()=>renderTable()); $('#filterRisk').addEventListener('change', ()=>renderTable());
+  $('#studentTable').addEventListener('click', (e)=>{ const v = e.target.getAttribute('data-view'); const p = e.target.getAttribute('data-plan'); const d = e.target.getAttribute('data-del'); if(v!==null){ const s=students[+v]; alert(${s.name} (#${s.id})\nRisk: ${s.band} (${s.score})\nFactors: ${s.top.join(', ')}); } if(p!==null){ const s=students[+p]; alert('Support Plan:\n- '+ (s.plan||[]).join('\n- ')); } if(d!==null){ if(confirm('Delete?')){ students.splice(+d,1); save(); renderAll(); } } });
+
+  $('#simulateWs').addEventListener('click', ()=>{ liveFeed = !liveFeed; $('#simulateWs').textContent = liveFeed? 'Stop Live Feed':'Start Live Feed'; if(liveFeed) startLiveFeed(); else stopLiveFeed(); });
+  $('#modeToggle').addEventListener('click', ()=>{ document.body.classList.toggle('bg-slate-900'); document.body.classList.toggle('text-white'); $('#modeToggle').textContent = document.body.classList.contains('bg-slate-900')? 'Light':'Dark'; });
+
+  // search quick enter
+  $('#chatInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); $('#sendBtn').click(); } });
+
+  // lucide icons
+  lucide.createIcons();
+}
+
+function showToast(msg){ const el = document.createElement('div'); el.className='fixed bottom-6 right-6 bg-slate-900 text-white px-4 py-2 rounded shadow'; el.innerText=msg; document.body.appendChild(el); setTimeout(()=>el.remove(),2500); }
+
+function showPrediction(pred){ $('#predictionCard').classList.remove('hidden'); $('#riskScore').innerText = pred.score + ' / 100 ('+pred.band+')'; $('#riskBadge').innerHTML = chip(pred.band.toUpperCase(), pred.band.toLowerCase()); $('#topFactors').innerHTML = pred.top.map(f=><li>${f}</li>).join(''); $('#planList').innerHTML = pred.plan.map(p=><li>${p}</li>).join(''); renderProgressPreview(pred); }
+
+function renderProgressPreview(pred){ const strip = $('#progressStrip'); strip.innerHTML = ''; const p = pred; const items = [ {label:'Attendance', val: Math.max(0,100 - (pred.score/100*40))}, {label:'GPA Impact', val: clamp( (10-p.score/10)/10*100,0,100)}, {label:'Engagement', val: clamp(100 - pred.score,0,100)} ]; items.forEach(it=>{ strip.innerHTML += <div><div class='flex justify-between text-xs'><div>${it.label}</div><div>${Math.round(it.val)}%</div></div><div class='w-full bg-slate-100 rounded-full h-2 mt-1'><div style='width:${it.val}% ' class='h-2 rounded-full bg-sky-600'></div></div></div> }); }
+
+// ---------- Live Feed Simulation (mock websocket) ----------
+function startLiveFeed(){ feedInterval = setInterval(()=>{ const demo = randomStudent(); const pred = predictRisk(demo); const rec = { name: demo.name, id: demo.id, program: demo.program, ...pred, raw:demo, ts:Date.now() }; students.unshift(rec); if(students.length>200) students.pop(); save(); renderAll(); addChat(New live student added: ${rec.name} (#${rec.id}),'ai'); }, 4000); showToast('Live feed ON'); }
+function stopLiveFeed(){ clearInterval(feedInterval); showToast('Live feed OFF'); }
+
+function randomStudent(){ const names=['Ananya','Rahul','Priya','Karan','Meera','Sahil','Deepa']; const name = names[Math.floor(Math.random()*names.length)]+Math.floor(Math.random()*90+10); return { name, id:'S'+Math.floor(Math.random()*900+100), program:['B.Tech CSE','B.Com','BA','BBA'][Math.floor(Math.random()*4)], attendance:Math.floor(Math.random()*45+45), gpa:(Math.random()*4+4).toFixed(2), backlogs:Math.floor(Math.random()*4), income: [10000,20000,40000,70000][Math.floor(Math.random()*4)], commute:Math.floor(Math.random()*120), device:['Personal Laptop','Mobile Only','Shared Device'][Math.floor(Math.random()*3)], internet:['Reliable','Occasional','Poor'][Math.floor(Math.random()*3)], engage:Math.floor(Math.random()*10), gpachange:(Math.random()*2-1).toFixed(2), counsel:['None','Academic'][Math.floor(Math.random()*2)] } }
+
+// ---------- Demo seed & CSV / PDF ----------
+function seedDemo(){ if(students.length>0){ if(!confirm('Append demo students?')) return } const demo = [ {name:'Ananya',id:'S101',program:'B.Tech CSE',attendance:68,gpa:6.2,backlogs:3,income:12000,commute:75,device:'Mobile Only',internet:'Occasional',engage:4,gpachange:-0.9,counsel:'None'}, {name:'Rahul',id:'S102',program:'B.Com',attendance:82,gpa:7.1,backlogs:1,income:28000,commute:20,device:'Personal Laptop',internet:'Reliable',engage:6,gpachange:-0.2,counsel:'Academic'}, {name:'Priya',id:'S103',program:'BA',attendance:55,gpa:5.8,backlogs:4,income:18000,commute:120,device:'Shared Device',internet:'Poor',engage:3,gpachange:-1.2,counsel:'Mental Health'} ]; demo.forEach(d=>{ const p = predictRisk(d); students.unshift({...p, name:d.name,id:d.id,program:d.program, raw:d, ts:Date.now()}); }); save(); renderAll(); }
+
+function exportCSV(){ const headers=['Name','ID','Program','Band','Score','TopFactors','Plan','ts']; const rows = students.map(s=>[s.name,s.id,s.program,s.band,s.score,"${(s.top||[]).join('; ')}","${(s.plan||[]).join('|')}", new Date(s.ts).toISOString()]); const csv = [headers.join(','), ...rows.map(r=>r.join(','))].join('\n'); const blob = new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='sdp_dashboard.csv'; a.click(); URL.revokeObjectURL(url); }
+
+async function downloadStudentPDF(payload){ const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.setFontSize(14); doc.text('Student Risk Report',10,14); doc.setFontSize(11); doc.text(Name: ${payload.name},10,28); doc.text(ID: ${payload.id},10,36); doc.text(Risk: ${payload.pred.band} (${payload.pred.score}),10,44); doc.text('Top factors:',10,60); payload.pred.top.forEach((t,i)=>doc.text(- ${t},12,70 + i*8)); doc.save(${payload.name.replace(/\s+/g,'_')}_risk.pdf); }
+
+function downloadStudentPDF(record){ const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.setFontSize(14); doc.text('Student Risk Report',10,14); doc.setFontSize(11); doc.text(Name: ${record.name},10,28); doc.text(ID: ${record.id},10,36); doc.text(Risk: ${record.pred.band} (${record.pred.score}),10,44); doc.text('Top factors:',10,60); record.pred.top.forEach((t,i)=>doc.text(- ${t},12,70 + i*8)); doc.save(${record.name.replace(/\s+/g,'_')}_risk.pdf); }
+
+// ---------- PDF Export (single student from form) ----------
+function downloadStudentPDF(){ const p = Object.fromEntries(new FormData($('#intakeForm')).entries()); const pred = predictRisk(p); const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.setFontSize(14); doc.text('Student Risk Report',10,14); doc.setFontSize(11); doc.text(Name: ${p.name||'N/A'},10,28); doc.text(ID: ${p.id||'N/A'},10,36); doc.text(Risk: ${pred.band} (${pred.score}),10,44); doc.text('Top factors:',10,60); pred.top.forEach((t,i)=>doc.text(- ${t},12,70 + i*8)); doc.save(${(p.name||'student').replace(/\s+/g,'_')}_risk.pdf); }
+
+// ---------- Init app ----------
+function init(){ // wire fields styling
+  $$('.field').forEach(el=>el.classList.add('px-3','py-2','rounded-xl','border','bg-white'));
+  initUI(); renderAll(); lucide.createIcons(); addChat('👋 Welcome — this demo simulates a real-time web app. Toggle Live Feed to receive updates.');
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+// ---------- Simple Service Worker registration for offline (caching) ----------
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
+
+</script>
+
+<!-- Note: service worker file (sw.js) cannot be created from a single HTML file when hosted as file:// — if you deploy to a server, add a small sw.js to cache assets. -->
+</body>
+</html>
